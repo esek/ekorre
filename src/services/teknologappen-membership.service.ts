@@ -13,6 +13,7 @@ import { randomUUID } from 'crypto';
 const logger = Logger.getLogger('TeknologappenMemberships');
 
 const GUILD_PATH = TEKNOLOGAPPEN_UTSKOTT_PATHS.OTHER;
+const OTHER_POSTS_PATH = `${GUILD_PATH}.ovriga`;
 const LU_PREFIX = 'lund-university:';
 
 // Gives several quick edits in Ekorre time to land before syncing them
@@ -30,7 +31,7 @@ const UTSKOTT_NAMES: Record<PrismaUtskott, string> = {
   KM: 'KM',
   NOJU: 'NöjU',
   NOLLU: 'NollU',
-  OTHER: 'E-sektionen',
+  OTHER: 'Övriga',
   PENGU: 'Pengautskottet',
   SRE: 'Studierådet',
   STYRELSEN: 'E-sektionens Styrelse',
@@ -179,6 +180,18 @@ export const planPostGroup = (
     if (!group || group.deleted) {
       return { kind: 'skip', reason: `linked group ${post.teknologappenGroupId} does not exist` };
     }
+    if (post.utskott === PrismaUtskott.OTHER && parentPathOf(group.path) !== OTHER_POSTS_PATH) {
+      const slug = toGroupSlug(post.postname);
+      if (!slug) {
+        return { kind: 'skip', reason: 'the post name gives an empty path' };
+      }
+      const path = `${OTHER_POSTS_PATH}.${slug}`;
+      const conflict = byPath.get(path);
+      if (conflict && conflict.id !== group.id) {
+        return { kind: 'skip', reason: `${path} already belongs to another group` };
+      }
+      return { kind: 'rename', group, path };
+    }
     return { kind: 'existing', group, link: false };
   }
 
@@ -187,7 +200,10 @@ export const planPostGroup = (
     return { kind: 'skip', reason: 'the post name gives an empty path' };
   }
 
-  const parentPath = TEKNOLOGAPPEN_UTSKOTT_PATHS[post.utskott];
+  const parentPath =
+    post.utskott === PrismaUtskott.OTHER
+      ? OTHER_POSTS_PATH
+      : TEKNOLOGAPPEN_UTSKOTT_PATHS[post.utskott];
   const path = `${parentPath}.${slug}`;
 
   const atPath = byPath.get(path);
@@ -201,11 +217,12 @@ export const planPostGroup = (
     return { kind: 'existing', group: atPath, link: true };
   }
 
+  const legacyParentPath = post.utskott === PrismaUtskott.OTHER ? GUILD_PATH : null;
   const sameName = groups.find(
     (g) =>
       !g.deleted &&
       !linkedIds.has(g.id) &&
-      parentPathOf(g.path) === parentPath &&
+      (parentPathOf(g.path) === parentPath || parentPathOf(g.path) === legacyParentPath) &&
       toGroupSlug(g.name.sv ?? '') === slug,
   );
   if (sameName) {
@@ -395,7 +412,10 @@ export const syncTeknologappenMemberships = async (
       case 'rename': {
         const oldPath = plan.group.path;
         try {
-          // Moving needs adminship of the group itself and of its parent
+          // The destination parent must exist and be administered before moving.
+          const targetParent = await ensureUtskottGroup(parentPathOf(plan.path), post.utskott);
+          await ensureAdmin(targetParent);
+          // Moving also needs adminship of the group itself and its current parent.
           await ensureAdmin(plan.group);
           await act(`Moving group ${oldPath} to ${plan.path} for post ${post.postname}`, () =>
             service.putGroup(plan.group.id, { ...toPutGroup(plan.group), path: plan.path }),

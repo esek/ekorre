@@ -5,10 +5,13 @@ Alla märkbara ändringar ska dokumenteras i denna fil.
 Baserat på [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 och följer [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.37.1] - 2026-11-28
+## [1.38.4] - 2026-12-07
 
 ### Ändrat
-- Poster med utskottet `OTHER` synkas nu direkt under E-sektionens grupp i Teknologappen, inklusive funktionärerna på posterna
+- Poster med utskottet `OTHER` synkas under gruppen "Övriga" i Teknologappen. Befintliga postergrupper som tidigare låg direkt under E-sektionens grupp flyttas dit vid synk.
+
+### Versionsnotering
+- Versionerna 1.38.0–1.38.3 släpptes utan motsvarande uppdatering av versionsnumret i paketen och changeloggen.
 
 ## [1.37.0] - 2026-11-24
 

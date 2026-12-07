@@ -55,6 +55,7 @@ const history = (
 const tree = [
   group('tlth', { admin_ids: [] }),
   group('tlth.e', { admin_ids: [ME] }),
+  group('tlth.e.fotograf'),
   group('tlth.e.infu'),
   group('tlth.e.infu.fotograf'),
   group('tlth.e.nollu'),
@@ -129,13 +130,26 @@ describe('planMemberChanges', () => {
 });
 
 describe('planPostGroup', () => {
-  it('uses the linked group', () => {
+  it('uses the linked group when it is already under the correct utskott', () => {
     const plan = planPostGroup(
       post({ teknologappenGroupId: 'id-tlth.e.nollu.ph_rstarkningen' }),
       tree,
       new Set(),
     );
     expect(plan).toMatchObject({ kind: 'existing', link: false });
+  });
+
+  it('moves a linked OTHER post from the guild root under Övriga', () => {
+    const plan = planPostGroup(
+      post({ utskott: PrismaUtskott.OTHER, teknologappenGroupId: 'id-tlth.e.fotograf' }),
+      tree,
+      new Set(),
+    );
+    expect(plan).toMatchObject({
+      kind: 'rename',
+      path: 'tlth.e.ovriga.fotograf',
+      group: { path: 'tlth.e.fotograf' },
+    });
   });
 
   it('skips posts linked to a group that is gone', () => {
@@ -185,13 +199,23 @@ describe('planPostGroup', () => {
     ).toEqual({ kind: 'create', path: 'tlth.e.pengu.skattmastare', parentPath: 'tlth.e.pengu' });
   });
 
-  it('creates posts in OTHER directly under the guild group', () => {
+  it('moves OTHER posts from the guild root under Övriga', () => {
+    expect(planPostGroup(post({ utskott: PrismaUtskott.OTHER }), tree, new Set())).toMatchObject({
+      kind: 'rename',
+      path: 'tlth.e.ovriga.fotograf',
+      group: { path: 'tlth.e.fotograf' },
+    });
+
     expect(
-      planPostGroup(post({ utskott: PrismaUtskott.OTHER }), tree, new Set()),
-    ).toEqual({
-      kind: 'create',
-      path: 'tlth.e.fotograf',
-      parentPath: 'tlth.e',
+      planPostGroup(
+        post({ utskott: PrismaUtskott.OTHER, teknologappenGroupId: 'id-tlth.e.fotograf' }),
+        tree,
+        new Set(),
+      ),
+    ).toMatchObject({
+      kind: 'rename',
+      path: 'tlth.e.ovriga.fotograf',
+      group: { path: 'tlth.e.fotograf' },
     });
   });
 });
