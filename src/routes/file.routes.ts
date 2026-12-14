@@ -123,7 +123,7 @@ filesRoute.post('/upload/avatar', upload(), verifyAuthenticated, async (req, res
   const file = files.file instanceof Array ? files.file[0] : files.file;
 
   const allowedAvatarExtensions = new Set(['.gif', '.jpg', '.jpeg', '.png', '.webp']);
-  if (!allowedAvatarExtensions.has(extname(file.name).toLowerCase())) {
+  if (!allowedAvatarExtensions.has(extname(file.name).toLowerCase()) || !isAvatarImage(file)) {
     return res.status(400).send('Avatar must be an image file');
   }
 
