@@ -138,6 +138,18 @@ describe('avatars', () => {
     await uploadFile(testFiles[0], { withAuth: false }).expect(401);
   });
 
+  it('rejects non-image files', async () => {
+    await uploadFile(testFiles[1]).expect(400);
+  });
+
+  it('rejects non-image content with an image extension', async () => {
+    await r
+      .post(baseURL('upload/avatar'))
+      .set('Authorization', `Bearer ${accessToken}`)
+      .attach('file', Buffer.from('<script>alert(1)</script>'), 'avatar.jpg')
+      .expect(400);
+  });
+
   it('can handle multiple files', async () => {
     const [file1, file2] = testFiles;
     const res = await uploadFile(file1).attach('file', path(file2)).expect(200);
