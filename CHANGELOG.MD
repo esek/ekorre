@@ -10,7 +10,6 @@ och följer [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Säkerhet
 - Filuppladdning via `/files/upload` kräver nu behörigheten `FilesAdmin` eller `Superadmin`. Filer som serveras från `/files` får en CSP med sandbox och `X-Content-Type-Options: nosniff` för att förhindra att uppladdat aktivt innehåll körs på API-origin.
 - Avataruppladdning accepterar bara JPEG, PNG, GIF och WebP vars innehållssignatur stämmer med filändelsen.
-- Mötesfrågor kräver nu inloggning; mötesändringar kräver fortsatt `MeetingsAdmin`.
 
 ## [1.38.4] - 2026-12-07
 
