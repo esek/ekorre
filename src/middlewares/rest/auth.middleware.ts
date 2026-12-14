@@ -59,6 +59,25 @@ export const verifyAuthenticated: RequestHandlerWithLocals = async (_req, res, n
 };
 
 /**
+ * Express middleware to ensure that a user has permission to manage files
+ */
+export const verifyFilesAdmin: RequestHandlerWithLocals = async (_req, res, next) => {
+  try {
+    const userAccess = await accessApi.getUserFullAccess(res.locals.user.username);
+    const { features } = accessReducer(userAccess);
+
+    if (features.some((feature) => [Feature.Superadmin, Feature.FilesAdmin].includes(feature))) {
+      next();
+      return;
+    }
+  } catch (error) {
+    logger.error(`Error in file upload authorization - ${error as string}`);
+  }
+
+  res.status(403).send('Access Denied');
+};
+
+/**
  * Express middleware to ensure that a user has the correct read access for a specific file
  */
 
