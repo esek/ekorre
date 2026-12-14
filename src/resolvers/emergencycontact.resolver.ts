@@ -22,7 +22,7 @@ const emergencycontactresolver: Resolvers = {
   },
   User: {
     emergencyContacts: async (user, _, ctx) => {
-      checkUserFieldAccess(ctx, user);
+      await checkUserFieldAccess(ctx, user);
       const contacts = await ecApi.getEmergencyContacts(user.username);
       return reduce(contacts, emergencyContactReducer);
     },
