@@ -151,8 +151,11 @@ describe('avatars', () => {
   });
 
   it('can handle multiple files', async () => {
-    const [file1, file2] = testFiles;
-    const res = await uploadFile(file1).attach('file', path(file2)).expect(200);
+    const [file1] = testFiles;
+    const file2 = 'another-test-image.jpeg';
+    const res = await uploadFile(file1)
+      .attach('file', path(file1), { filename: file2 })
+      .expect(200);
 
     expect(res.body).toMatchObject({
       accessType: AccessType.Public, // Public by default
