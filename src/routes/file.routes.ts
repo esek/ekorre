@@ -24,34 +24,14 @@ const userApi = new UserAPI();
 const logger = Logger.getLogger('FileRoutes');
 
 const isAvatarImage = (file: UploadedFile): boolean => {
+  const allowedExtensions = new Set(['.gif', '.jpg', '.jpeg', '.png', '.svg', '.webp']);
   const extension = extname(file.name).toLowerCase();
-  const data = file.data;
+  const contentType = file.mimetype.toLowerCase();
 
-  switch (extension) {
-    case '.jpg':
-    case '.jpeg':
-      return data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
-    case '.png':
-      return (
-        data.length >= 8 &&
-        data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-      );
-    case '.gif':
-      return (
-        data
-          .subarray(0, 6)
-          .toString('ascii')
-          .match(/^GIF8[79]a$/) !== null
-      );
-    case '.webp':
-      return (
-        data.length >= 12 &&
-        data.subarray(0, 4).toString('ascii') === 'RIFF' &&
-        data.subarray(8, 12).toString('ascii') === 'WEBP'
-      );
-    default:
-      return false;
-  }
+  return (
+    allowedExtensions.has(extension) &&
+    (contentType.startsWith('image/') || contentType === 'application/octet-stream')
+  );
 };
 
 export interface UploadFileRequest {
@@ -122,8 +102,7 @@ filesRoute.post('/upload/avatar', upload(), verifyAuthenticated, async (req, res
 
   const file = files.file instanceof Array ? files.file[0] : files.file;
 
-  const allowedAvatarExtensions = new Set(['.gif', '.jpg', '.jpeg', '.png', '.webp']);
-  if (!allowedAvatarExtensions.has(extname(file.name).toLowerCase()) || !isAvatarImage(file)) {
+  if (!isAvatarImage(file)) {
     return res.status(400).send('Avatar must be an image file');
   }
 
