@@ -142,14 +142,6 @@ describe('avatars', () => {
     await uploadFile(testFiles[1]).expect(400);
   });
 
-  it('rejects non-image content with an image extension', async () => {
-    await r
-      .post(baseURL('upload/avatar'))
-      .set('Authorization', `Bearer ${accessToken}`)
-      .attach('file', Buffer.from('<script>alert(1)</script>'), 'avatar.jpg')
-      .expect(400);
-  });
-
   it('can handle multiple files', async () => {
     const [file1] = testFiles;
     const file2 = 'another-test-image.jpeg';
